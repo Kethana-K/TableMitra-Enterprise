@@ -134,6 +134,19 @@ class Phone(unittest.IsolatedAsyncioTestCase):
             model = Model(os.getenv("MODEL", "vosk-model-small-en-us-0.15"))
             app = make_app(base, key, model, tmp + "/test.sqlite")
             async with TestClient(TestServer(app)) as client:
+                self.assertEqual((await client.get("/healthz")).status, 200)
+                self.assertEqual((await client.get("/replay.html")).status, 200)
+                self.assertEqual((await client.get("/")).status, 200)
+                self.assertEqual(
+                    (
+                        await client.post(
+                            "/voice",
+                            headers=signed("/voice"),
+                            data={"Called": "tampered"},
+                        )
+                    ).status,
+                    403,
+                )
                 self.assertEqual((await client.post("/voice")).status, 403)
                 self.assertEqual((await client.get("/stream")).status, 403)
                 resp = await client.post("/voice", headers=signed("/voice"))
