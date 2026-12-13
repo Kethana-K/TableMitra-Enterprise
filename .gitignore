@@ -5,3 +5,7 @@ __pycache__/
 vosk-model*/
 *.zip
 *.wav
+replay-output/
+*.onnx
+*.onnx.json
+*.raw
