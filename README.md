@@ -44,3 +44,17 @@ Use a host with persistent disk and TLS termination, forwarding WebSocket upgrad
 ## Credits
 
 Code under MIT. Third-party assets retain their own terms. Outfit is embedded with its SIL Open Font License. Restaurant, coffee and food photographs are from Unsplash (photo IDs 1517248135467-4c7edcad34c4, 1509042239860-f550ce710b93, 1512621776951-a57141f2eefd). The English acoustic model is downloaded separately from the Vosk project. Sample venues are fictional. Development was assisted by ChatGPT.
+
+## The last table under contention
+
+[Play the two-caller replay](https://kethana-k.github.io/TableMitra-Enterprise/replay.html) or [inspect the architecture](architecture.svg). Select **Last table** and **Recovery** to see the conflict. The scripted callers use synthetic 8 kHz audio. Local clients sign requests using a random test key and send Twilio-shaped WebSocket events. The replay pairs the actual generated responses with database snapshots. A narrator, pauses and captions are added for clarity. The waveform is decorative. This is not evidence of live call latency.
+
+Run `python replay.py` after setup to produce the underlying trace and raw 8 kHz mono signed 16-bit audio in replay-output/. The script fails if the recognized requests or key reservation transitions differ from expectations. The two calls overlap but confirmations are intentionally ordered. A separate concurrency test has 24 sessions compete for one slot. Each session has its own reservation key. The primary key (date, hour, table) prevents a second commit for the same slot. Use **confirm** to accept or **no** to decline. Keypad options during a call are 1 confirm, 2 decline, 3 repeat, 0 staff request. A staff request records a flag only.
+
+## Local neural voice option
+
+By default FFmpeg generates speech with Flite. To use the recorded replay's English voice, install piper-tts==1.3.0 and download both [LJ Speech medium model files](https://huggingface.co/rhasspy/piper-voices/tree/main/en/en_US/ljspeech/medium) together. Set PIPER_MODEL to the local .onnx path, with the matching .onnx.json beside it. The optional runtime and model are separate third-party dependencies. Keep PIPER_MODEL unset for the deterministic Flite unit tests. Vosk speech recognition uses a constrained grammar and can mishear short words. The energy threshold for early interruption still needs validation with telephone background noise.
+
+## Container deployment
+
+The Dockerfile uses Python 3.12 and the fallback Flite voice. It verifies the downloaded Vosk archive, runs tests and starts a non-root process. Build with `docker build -t tablemitra .` on a Linux AMD64 Docker host. Configure PUBLIC_ORIGIN and TWILIO_AUTH_TOKEN as runtime environment variables through your host's secret manager. Never place them in this repository. Use a single instance with a writable persistent volume at /data (UID 10001). Expose port 8080 through an HTTPS proxy with WebSocket support. Check GET /healthz and use POST /voice only after a live number is available. Do not expose the service with an unsigned demo bypass. Test the number and external signature validation before sharing it. The static site is independent of the container.
