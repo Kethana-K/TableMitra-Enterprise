@@ -209,6 +209,10 @@ def make_app(origin, token, model, db):
     async def health(req):
         return web.json_response({"status": "ready", "speech": "local"})
 
+    async def replay_page(req):
+        return web.FileResponse(Path(__file__).with_name("replay.html"))
+
+    app.router.add_get("/replay.html", replay_page)
     app.router.add_get("/healthz", health)
     app.router.add_get("/", home)
     app.router.add_post("/voice", voice)
